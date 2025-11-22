@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Language learning (advanced)</title>
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+    <style>
+        body {
+            background: #121212;
+            color: #e0e0e0;
+            font-family: Arial, sans-serif;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .container {
+            display: flex;
+            gap: 20px;
+            width: 90%;
+            max-width: 800px;
+        }
+
+        .level-selector {
+            background: #1e1e1e;
+            padding: 20px;
+            border-radius: 10px;
+            min-width: 180px;
+        }
+
+        .level-selector h3 {
+            margin-bottom: 12px;
+            font-size: 18px;
+        }
+
+        .level-selector label {
+            display: block;
+            margin: 8px 0;
+            cursor: pointer;
+        }
+
+        .card {
+            background: #1e1e1e;
+            padding: 40px;
+            text-align: center; 
+            border-radius: 16px;
+            font-size: 32px;
+            cursor: pointer;
+            width: 100%;
+            max-width: 500px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.4);
+            margin: 0 auto;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 200px;
+        }
+
+        .step-nav {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 15px;
+            margin: 15px 0;
+            font-size: 20px;
+        }
+
+        .step-nav button {
+            background: none;
+            border: none;
+            color: #bbb;
+            font-size: 24px;
+            cursor: pointer;
+        }
+
+        input[type="text"] {
+            padding: 12px;
+            font-size: 18px;
+            background: #2d2d2d;
+            color: white;
+            border: 2px solid #444;
+            border-radius: 8px;
+            text-align: center;
+            width: 220px;
+            margin: 10px 0;
+        }
+
+        input[type="text"]:focus {
+            outline: none;
+            border-color: #bb86fc;
+        }
+
+        .stats {
+            display: flex;
+            justify-content: space-between;
+            width: 100%;
+            max-width: 500px;
+            margin-top: 15px;
+            font-size: 18px;
+            font-weight: bold;
+        }
+
+        .correct { color: #4caf50; }
+        .incorrect { color: #f44336; }
+        .label { color: #bb86fc; }
+
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            background: rgba(0,0,0,0.8);
+            justify-content: center;
+            align-items: center;
+        }
+
+        .modal-content {
+            background: #1e1e1e;
+            padding: 30px;
+            border-radius: 16px;
+            text-align: center;
+            max-width: 400px;
+            width: 90%;
+        }
+
+        .close {
+            float: right;
+            font-size: 30px;
+            color: #888;
+            cursor: pointer;
+        }
+
+        @media (max-width: 800px) {
+            .container {
+                flex-direction: column;
+                align-items: stretch;
+            }
+            .level-selector {
+                width: 100%;
+                min-width: auto;
+            }
+            .card {
+                font-size: 28px;
+                padding: 30px;
+                min-height: auto;
+            }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="level-selector">
+        <h3>Рівень складності</h3>
+        <input type="radio" id="easy" name="level" value="easy" checked>
+        <label for="easy">Початковий</label>
+        <input type="radio" id="medium" name="level" value="medium">
+        <label for="medium">Середній</label>
+        <input type="radio" id="hard" name="level" value="hard">
+        <label for="hard">Високий</label>
+    </div>
+
+    <div class="card" id="wordCard">Натисніть, щоб почати</div>
+</div>
+
+<div class="step-nav">
+    <button id="prevBtn"><</button>
+    <div id="stepCounter">0/10</div>
+    <button id="nextBtn">></button>
+</div>
+
+<input type="text" id="translationInput" placeholder="Введіть переклад...">
+
+<div class="stats">
+    <div class="correct">Вірно<br><span id="correctCount">0</span></div>
+    <div class="label">Статистика</div>
+    <div class="incorrect">Невірно<br><span id="incorrectCount">0</span></div>
+</div>
+
+<div class="modal" id="resultModal">
+    <div class="modal-content">
+        <span class="close">&times;</span>
+        <h2>Результат</h2>
+        <p id="levelMessage"></p>
+        <p>Правильних: <span id="finalCorrect">0</span> з 10</p>
+        <button id="restartBtn">Почати заново</button>
+    </div>
+</div>
+
+<script>
+$(function () {
+    const words = {
+        easy: [
+            {e:"always", u:"завжди"}, {e:"never", u:"ніколи"}, {e:"sometimes", u:"іноді"},
+            {e:"often", u:"часто"}, {e:"rarely", u:"рідко"}, {e:"usually", u:"зазвичай"},
+            {e:"daily", u:"щоденно"}, {e:"weekly", u:"щотижня"}, {e:"monthly", u:"щомісяця"},
+            {e:"yearly", u:"щорічно"}
+        ],
+        medium: [
+            {e:"quickly", u:"швидко"}, {e:"slowly", u:"повільно"}, {e:"loudly", u:"гучно"},
+            {e:"quietly", u:"тихо"}, {e:"carefully", u:"уважно"}, {e:"suddenly", u:"неочікувано"},
+            {e:"finally", u:"нарешті"}, {e:"already", u:"вже"}, {e:"yet", u:"ще"},
+            {e:"still", u:"ще"}
+        ],
+        hard: [
+            {e:"immediately", u:"негайно"}, {e:"gradually", u:"поступово"}, {e:"constantly", u:"постійно"},
+            {e:"occasionally", u:"іноді"}, {e:"frequently", u:"часто"}, {e:"infrequently", u:"рідко"},
+            {e:"regularly", u:"регулярно"}, {e:"eventually", u:"врешті-решт"}, {e:"promptly", u:"негайно"},
+            {e:"deliberately", u:"навмисно"}
+        ]
+    };
+
+    let i = 0, ok = 0, bad = 0, started = false;
+    let lvl = "easy";
+    let list = words[lvl].sort(() => 0.5 - Math.random());
+
+    function upd() {
+        $("#correctCount").text(ok);
+        $("#incorrectCount").text(bad);
+        $("#stepCounter").text((i + 1) + "/10");
+    }
+
+    $("input[name='level']").change(function () {
+        lvl = $(this).val();
+        if (!started) {
+            list = words[lvl].sort(() => 0.5 - Math.random());
+            $("#wordCard").text("Натисніть, щоб почати");
+            i = 0;
+            upd();
+        }
+    });
+
+    $("#wordCard").click(function () {
+        if (i < 10) {
+            started = true;
+            $("#wordCard").text(list[i].e);
+            $("#translationInput").val("").focus();
+        }
+    });
+
+    $("#translationInput").keypress(function (e) {
+        if (e.keyCode === 13 && started) {
+            let ans = $(this).val().trim().toLowerCase();
+            if (ans === "") {
+                alert("Введіть переклад!");
+                return;
+            }
+
+            if (ans === list[i].u.toLowerCase()) {
+                ok++;
+                $("#wordCard").css("background-color", "#2e7d32");
+            } else {
+                bad++;
+                $("#wordCard").css("background-color", "#c62828");
+            }
+
+            setTimeout(() => $("#wordCard").css("background-color", "#1e1e1e"), 500);
+
+            if (i === 9) {
+                let msg = ok >= 9 ? "Відмінний рівень!" :
+                           ok >= 7 ? "Добрий рівень!" :
+                           ok >= 5 ? "Середній рівень." : "Початковий рівень.";
+                $("#levelMessage").text("Ваш рівень: " + msg);
+                $("#finalCorrect").text(ok);
+                $("#resultModal").css("display", "flex");
+                started = false;
+            } else {
+                i++;
+                $("#wordCard").text(list[i].e);
+                $(this).val("");
+            }
+
+            upd();
+        }
+    });
+
+    $(".close, #restartBtn").click(function () {
+        i = 0; ok = 0; bad = 0; started = false;
+        list = words[lvl].sort(() => 0.5 - Math.random());
+        upd();
+        $("#wordCard").text("Натисніть, щоб почати");
+        $("#translationInput").val("");
+        $("#resultModal").css("display", "none");
+    });
+
+    upd();
+});
+</script>
+</body>
+</html>
